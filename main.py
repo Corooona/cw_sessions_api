@@ -9,13 +9,13 @@ from db import SessionLocal
 # Lo de la base de datos
 
 # IMportamos el modelo que usaremos para insertar
-from models import User, Sessions
+from models import User, Sessions, Career, Role
 
 # Del archivo jwt.py vamos a obtener la funcion
 from user_jwt import create_token
 
 # Del archivo schemas vamos a importar los modelos de pydantic del LOgin
-from schemas import LoginSchema 
+from schemas import LoginSchema, RegisterSchema 
 
 app=FastAPI(
     title="API",
@@ -28,6 +28,7 @@ origins=[
     'http://localhost:5173',
     'http://localhost:3000',
     "http://127.0.0.1:5173",
+    "*"
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -54,7 +55,7 @@ class BearerJWT(HTTPBearer):
             data=validate_token(auth.credentials)
         except Exception:
             raise HTTPException(status_code=403, detail='Token invalido o expirado')
-        
+
         db=SessionLocal()
         try:
             user=db.query(User).filter(User.email==data.get("email")).first()
@@ -68,20 +69,29 @@ class BearerJWT(HTTPBearer):
 
 
 @app.post("/register")
-def create_user(name:str, email:str, student_id:int, password:str, rol_id:int, career_id:int, db:Session=Depends(get_db)):
+def create_user(credentials:RegisterSchema, db:Session=Depends(get_db)):
     new_user=User(
-        name=name,
-        email=email,
-        student_id=student_id,
-        password=password,
-        rol_id=rol_id,
-        career_id=career_id,
+        name=credentials.name,
+        email=credentials.email,
+        student_id=credentials.student_id,
+        password=credentials.password,
+        rol_id=credentials.rol_id,
+        career_id=credentials.career_id,
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
     return new_user
 
+@app.get("/roles")
+def get_roles(db: Session = Depends(get_db)):
+    roles = db.query(Role).all()
+    return roles
+
+@app.get("/careers")
+def get_careers(db: Session = Depends(get_db)):
+    careers = db.query(Career).all()
+    return careers
 
 @app.post('/login', tags=['authentication'])
 def login(credentials: LoginSchema, db: Session=Depends(get_db)):
@@ -114,6 +124,8 @@ def login(credentials: LoginSchema, db: Session=Depends(get_db)):
 
     return token
 
+@app.get('/')
+
 @app.get('/me', tags=['users'])
 def get_me(user:User=Depends(BearerJWT())):
     return{
@@ -124,7 +136,7 @@ def get_me(user:User=Depends(BearerJWT())):
         "rol_id": user.rol_id,
         "career_id": user.career_id
     }
-        
+
 
 @app.get('/real', tags=['api'])
 def lol(user:User=Depends(BearerJWT())):

@@ -21,14 +21,14 @@ class Career(Base):
     __tablename__='career'
 
     id=Column(Integer, primary_key=True, index=True)
-    name=Column(String(100), nullable=False)
+    career_name=Column(String(100), nullable=False)
 
     user=relationship("User", back_populates="career")
 
 class Role(Base):
     __tablename__='role'
     id=Column(Integer, primary_key=True, index=True)
-    name=Column(String(100), nullable=False)
+    role_name=Column(String(100), nullable=False)
 
     user=relationship("User", back_populates="role")
 
